@@ -4,7 +4,7 @@ Phase 1 records the assignment, the published experiment and read-only checks on
 
 ## 1. Assignment requirements
 
-Source: the supplied one-page COMSATS Lahore brief, *AIC354 – Machine Learning Fundamentals, Lab Assignment 5: Final Project Submission*, p. 1. These are requirements for final submission. The student's current request authorizes only this Phase 1 specification.
+Source: the supplied one-page COMSATS Lahore brief, *AIC354 – Machine Learning Fundamentals, Lab Assignment 5: Final Project Submission*, p. 1. These are requirements for final submission. Phase 2 designs the implementation. Student review precedes any model fitting.
 
 | Deliverable | What the professor requires |
 |---|---|
@@ -171,13 +171,103 @@ Sampled XGBoost experiments, Table 8, p. 1724.
 - Integer codes impose distances between categories such as occupations. SMOTE-style interpolation can create fractional codes with no valid category meaning. A categorical sampler would be a different method. (Table 4, p. 1719; Table 6, p. 1722.)
 - Choosing seeds or models by repeated inspection of test scores could inflate results. The paper reports repeated trials but does not specify that it used the test set this way. Grid search optimizes accuracy although the study selects its baseline by F1. The source file is date-ordered, so a shuffled holdout also answers a different question from forecasting future campaigns. (pp. 1718–1719, Table 4; p. 1723, Table 7; [UCI dataset description](https://archive.ics.uci.edu/dataset/222/bank).)
 
-## 10. Decisions that require my approval
+## 10. Phase 2 reproduction protocol for approval
 
-| Decision for the project owner | Proposed handling for Phase 2 |
+This design uses the Phase 1 evidence above. Values marked **proposed** are choices for our implementation. They must not be attributed to the authors. Assignment 5 p. 1 was reviewed directly. The individual project will need a runnable notebook, actual outputs and an explanation of differences. The Assignment 4 plan is unavailable in this conversation, so alignment with it remains unverified.
+
+### Sources for preprocessing
+
+Table 6 and Fig. 7 on p. 1722 are the primary evidence, together with the conflicting marital example on p. 1719. Fig. 7 displays five output rows read from a processed file. It supplies neither the file nor its transformation code. The paper's availability statement points to the raw UCI data (p. 1726). Searches by title, DOI, author and processed filename did not locate a verifiable public author implementation or supplement for the 2024 experiment. That finding applies to all features below. The later study by Nasir and colleagues repeats many group labels but uses one-hot encoding for several variables. Its Table 7 and discussion do not establish the 2024 dictionary. [2024 published paper](https://doi.org/10.32604/cmc.2024.055192) · [Later study, Table 7](https://doi.org/10.1371/journal.pone.0348767.t007)
+
+### Proposed feature dictionary
+
+Use integer-valued bins with inclusive endpoints in the table below. “Figure” evidence assumes the screenshot preserves the first five raw records. Match those records as a transcription check, including y separately. Agreement on five examples cannot validate unpictured bins. Inputs are validated against the raw schema in section 3. Preserve unknown labels, all rows and raw row order. An unexpected token, missing field or uncovered value raises a descriptive validation error. Do not infer a new category or cut point from the test set.
+
+| Feature | Published evidence and open question | Proposed mapping |
+|---|---|---|
+| age | Five named groups, no age limits. Figure gives 33→1, 44→2, 58→3. | For the observed adult ages use 18–29→0, 30–39→1, 40–49→2, 50–59→3, 60+→4. Decade breaks are a simple reconstruction. |
+| job | Six named groups. Figure supports codes for technician, entrepreneur, unknown and management. Membership of the other eight raw occupations is unresolved. | 0 blue-collar group = blue-collar, technician, housemaid, services. 1 business-owner = entrepreneur, self-employed. 2 dependent = student, unemployed. 3 retired = retired. 4 unknown = unknown. 5 white-collar = management, admin. (the raw token includes the period). These occupational groupings are project conventions. |
+| marital | Three codes in the narrative, two in Table 6, codes 1 and 2 visible in the figure. | divorced→0, married→1, single→2. Retains all three raw values and matches the pictured married and single cases. |
+| education | Four labels and printed range 0–4. Only three labels anchored by the figure. | primary→0, secondary→1, tertiary→2, unknown→3. No fifth label observed. |
+| default, housing, loan, y | No/yes and 0/1 stated individually for each. | no→0, yes→1 for each. Keep y out of X at every step. |
+| contact | Three labels and codes 0–2, figure anchors unknown. | cellular→0, telephone→1, unknown→2. |
+| poutcome | Four labels and codes 0–3, figure anchors unknown. | failure→0, other→1, success→2, unknown→3. |
+| balance | Table gives five euro intervals. Figure supports 1–1000→1 and 1001–10000→3. Other codes and ownership of 25000 are unresolved. | ≤0→0, 1–1000→1, 1001–10000→3, 10001–25000→2, ≥25001→4. |
+| day | Five intervals, figure supports day 5→0. | 1–7→0, 8–14→1, 15–21→2, 22–28→3, 29–31→4. |
+| month | Four three-month groups, figure supports May→3. | Aug/Sep/Oct→0, Nov/Dec/Jan→1, Feb/Mar/Apr→2, May/Jun/Jul→3. Match lowercase raw abbreviations. |
+| duration | Six minute bands, no conversion or zero rule. Figure supports 76/92 s→0, 151/198 s→2, 261 s→3. | Treat positive seconds as minutes rounded up, put 0 in the first band, assign exactly 10 minutes to the 9–10 band. Equivalent second intervals: 0–120→0, 121–240→2, 241–360→3, 361–480→4, 481–600→5, ≥601→1. The last three codes are a proposed completion consistent with sorting the minute-band text lexically. |
+| campaign | Six intervals, ambiguous “25+”. Figure supports one contact→0. | 1–5→0, 6–10→1, 11–15→2, 16–20→3, 21–25→4, ≥26→5. |
+| pdays | Table gives four day ranges and “no contact”; raw sentinel −1 and figure support code 4. No rule for zero, which is absent. | 1–100→0, 101–200→1, 201–300→2, ≥301→3, −1→4. Reject 0 or any other negative. |
+| previous | Six intervals, 200 printed twice. Figure supports 0→0. | 0→0, 1–50→1, 51–100→2, 101–150→3, 151–200→4, 201–275→5. Values outside the published range require review. |
+
+Use Fig. 7's predictor order: marital, education, default, housing, loan, contact, poutcome, agecat, balcat, daycat, monthcat, durationcat, campaigncat, pdayscat, previouscat, jobcat. Apply the same dictionary to all models. Validate both sides of every cut, the three zero-duration records, the sentinel and the year-crossing month group. Retain duration to reproduce the retrospective study. A pre-call model would need a different feature definition. Integer code assignments matter even for trees because splits order the codes. They also change nearest-neighbor distances.
+
+### Split, fitting and evaluation
+
+1. Check file identity, schema and row IDs first. Reserve the raw holdout with `train_test_split(test_size=0.30, shuffle=True, stratify=None, random_state=100)`. Expected training counts are 27,937 no and 3,710 yes. Expected test counts are 11,985 no and 1,579 yes. Assert disjoint indices and complete coverage. The split is based on section 2 and Fig. 8, p. 1723.
+2. Use training rows for outcome-based EDA and all model choices. Fixed mappings need no learned cutoffs. Package their validation and transformation as a cloneable pipeline step that receives training rows on fit. Use an imbalanced-learn pipeline in this order: preprocessing, optional sampler, classifier. Keep raw feature codes as float64 values entering samplers so fractional synthetic coordinates survive. No standardization, rounding synthetic values, class weighting or alternative categorical sampler is proposed. Synthetic categories can be meaningless as customer attributes; interpret them only as model inputs.
+3. Give each search the **entire pipeline and raw training set**. Use the same deterministic `StratifiedKFold(n_splits=5, shuffle=False)` folds for both searches. Every fit starts from a fresh pipeline. Only the fitting partition may determine transformations or supply sampler neighbors. Validation and test rows receive transform and predict only. The two searches have no sampler. The five fixed sampler runs have no CV or tuning. If CV is later approved for sampled variants, the sampler stays inside each training fold.
+4. Refit each winning pipeline on the full training partition. Fix all eleven configurations before inspecting holdout scores. Use XGBoost for sampling regardless of our baseline ranking, as specified in §4.3. Evaluate every final pipeline once on the same original test rows. Record class supports, ordered confusion matrix [no, yes], accuracy, binary precision/recall/F1 for label 1 (zero_division=0), and ROC AUC from the probability column for class 1. Use the estimator's native predict rule for labels, with no threshold search. Store full precision for calculations and round to two decimals for the published comparison.
+5. The paper describes preprocessing before splitting (p. 1718). Our fixed dictionary is applied after splitting. Fig. 10 evaluated 23,969 almost balanced cases. Our sampled runs evaluate the original 13,564 cases, as in Fig. 8. Report Tables 7 and 8 separately, with local-minus-published differences and both populations clearly identified. For Table 8, these differences combine protocol and model effects. The figures alone cannot establish leakage. Preserve the AdaBoost and XGBoost reporting conflicts in sections 7–8.
+
+### Model and search settings
+
+Table 4 (pp. 1718–1719) supplies the published settings in section 4. The following resolves implementation choices. All rows use the five holdout metrics above. Apart from the two named searches, fit once on training data with no cross-validation. For unspecified options, use defaults of the exact installed versions below. Record resolved estimator parameters, package versions and XGBoost booster configuration in the executed notebook.
+
+| Model | Reported settings to use | Proposed completion |
+|---|---|---|
+| Decision tree | DecisionTreeClassifier, Gini, depth 3, seed 25 | Best splitter, minimum split 2, leaf 1, no class weights. |
+| Random forest | RandomForestClassifier, seed 100 | 100 trees, unlimited depth, Gini, bootstrap on, sqrt features per split, minimum split 2, leaf 1, one worker. |
+| Grid-search RF | GridSearchCV, 5 folds, accuracy, four jobs, seven published tree counts, depth 5–15, leaf 1–4 | Trees [9,12,15,18,21,24,27]; every integer depth 5 through 15 and leaf 1 through 4. Forest seed 1 from reported winner, Gini, sqrt features (historical classifier auto), split 2, bootstrap on, one inner worker. Search and log the actual winner, then compare it to the printed winner. |
+| Random-search RF | RandomizedSearchCV, tree range 10–1000, depth 10–110, minimum split [2,5,10], 50 draws, five folds, verbosity 2, seed 100 | Uniform draws without replacement from the Cartesian product of **every integer** in both inclusive ranges and the three split sizes. Score accuracy, four outer workers, seed 100 for both search and forest. Other RF options as above, leaf 1. The candidate spacing and probability law are assumptions. |
+| AdaBoost | AdaBoostClassifier, seed 100 | Use estimator=None (default depth-one tree), 50 estimators, learning rate 1.0 and the installed implementation. The historical boosting algorithm is unknown. |
+| XGBoost | Paper lists seed 25, random state 100, one thread | Use XGBClassifier with random_state=100 as the single seed. Omit the conflicting seed alias 25. Use n_jobs=1, device=cpu, tree_method=hist, objective=binary:logistic and 100 boosting rounds. Use locked defaults elsewhere, with no early stopping or validation-driven tuning. All sampled variants share this constructor. |
+
+Both searches use refit=True, error_score="raise", pre_dispatch=4 and the same fixed feature order. Use the first highest-ranked candidate under the installed search ordering if tied. Record the candidate lists/draws, best parameters, mean and per-fold accuracy, elapsed time and final refit. Accuracy preserves the published grid objective. Positive-class F1 remains the principal reporting metric.
+
+### Five sampling configurations
+
+Table 4, p. 1719 confirms the sampler names, sampler seed 0 and shared XGBoost settings. Table 8, p. 1724 supplies comparison values. For each row below use the XGBoost constructor above, fit once, use the common holdout and report all five metrics. **Proposed** sampling_strategy="auto" targets class parity in binary data. Log actual counts because synthetic algorithms, especially ADASYN, may generate a different total.
+
+| Method | Installed class and proposed options in addition to random_state=0 |
 |---|---|
-| Missing preprocessing details | Approve obtaining the authors' transformation code if available, or approve an explicit mapping sheet before fitting anything. Mark every inferred bin, job grouping, marital/education choice and boundary. Check the five illustrated rows and record discrepancies. Retain all rows unless a documented rule justifies exclusions. |
-| Split and sampled evaluation | Use the unstratified, shuffled seed-100 split consistent with Fig. 8. Keep its 13,564 original test rows fixed. Apply samplers only to training data and inside training folds if used in CV. Label comparison with Table 8 as a different evaluation protocol. |
-| Software and tuning assumptions | Record actual versions, defaults, grid steps, random-search candidates, CV rules, effective XGBoost seed and sampler settings. If the installed forest rejects historical “auto”, document and approve its classifier equivalent “sqrt”. Retain all reported search trials unless a measured hardware limit warrants a separately approved reduction. |
-| Published comparison targets | Use the tables as printed, flag the AdaBoost contradiction and compare unsampled XGBoost against 0.50 with the prose value 0.51 alongside it. Interpret sampled differences together with support and prevalence. |
+| ROS | RandomOverSampler(shrinkage=None), duplicate minority cases. |
+| RUS | RandomUnderSampler(replacement=False), draw majority cases without replacement. |
+| SMOTE | SMOTE(k_neighbors=5). |
+| ADASYN | ADASYN(n_neighbors=5). |
+| Borderline-SMOTE2 | BorderlineSMOTE(kind="borderline-2", k_neighbors=5, m_neighbors=10). Set kind explicitly because the default selects variant 1. |
 
-**Phase 2 after review.** Build the executable notebook around a read-only CSV audit, age and job/outcome EDA, the approved transformation dictionary and split checks. Implement the six unsampled configurations and five XGBoost/sampler pairings. Capture settings, class supports, confusion matrices, five metrics, ROC curves and importance plots. Place obtained and published scores side by side and explain discrepancies for the report and presentation. Phase 1 ends at this specification.
+### Environment and feasibility
+
+The existing uv project environment was inspected with `uv run --no-sync python -B`. The installed interpreter is 64-bit **Python 3.13.1**. Package metadata returned **NumPy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0, imbalanced-learn 0.14.2 and XGBoost 3.4.1**. Read-only constructor, clone and parameter checks covered both search APIs, the baseline classes and the five sampler APIs. The forest compatibility exception is described below. XGBClassifier imported and its proposed options were visible through the wrapper. These checks establish configuration availability only. End-to-end fits, runtime and reproduction scores remain untested.
+
+Forest validation rejects max_features="auto" and accepts "sqrt". AdaBoost exposes estimator, n_estimators, learning_rate and random_state, with no algorithm selector in this environment. The proposed search grid expands to 308 candidates. Both searches accept a pipeline with nested model parameters. BorderlineSMOTE accepts the exact variant string and both neighbor counts. No package change is required for this design.
+
+On the i5-8365U with 16 GB and no dedicated GPU, keep the complete budget: 1,540 grid fold fits plus one refit, then 250 randomized fold fits plus one refit. Execute the searches sequentially with four outer workers and single-worker forests. The 1,000-tree candidates can dominate time and memory. Use bounded dispatch to limit Windows worker overhead. If a resource failure occurs, report the failing configuration and request approval before lowering published concurrency, folds, ranges or draws. Skipping the searches would forfeit the tuning comparison. No reduced search is planned.
+
+### Notebook architecture for implementation after approval
+
+Target: `notebooks/bank_marketing_reproduction.ipynb`. The notebook is the submission entry point. Reusable functions belong in `src/`. Bundle imported source alongside the notebook and use project-relative paths so a clean kernel can run all cells from the extracted ZIP. Keep explanatory text, experiment calls and outputs visible in the notebook. No notebook or modules are created in Phase 2.
+
+| Notebook section | Visible evidence or output | Reusable responsibility in src/ |
+|---|---|---|
+| 1. Research overview and environment | Paper citation, problem, objectives, retrospective prediction time, declared assumptions, dependencies and versions | Environment and path checks as needed |
+| 2. Load and validate | CSV identity and schema, types, nulls, duplicates, target counts | Read-only loader and validation |
+| 3. Reserve the holdout | Seed, row counts, class supports and disjointness checks | Deterministic split and index checks |
+| 4. Explore training data | Age distribution, job counts by outcome, class imbalance, observed unknowns. Label the training population on plots. | Plot functions shared with evaluation where useful |
+| 5. Preprocess | Mapping table, endpoint checks, Figure 7 row comparison using fixed rules, predictor order, retained columns | Cloneable fixed transformer and schema checks |
+| 6. Fit unsampled baselines | Six configurations, search settings, CV summaries, winners and timing | Estimator factories and full-pipeline searches |
+| 7. Fit sampled XGBoost | Five distinct pipelines, sampler settings, before/after training counts | Sampler construction and training-count recording |
+| 8. Evaluate frozen models | One metrics row per model, confusion matrices, ROC curves, support and XGBoost importance plots before/after Borderline-SMOTE2 | Shared evaluator, positive-score extraction and plotting |
+| 9. Compare with the paper | Tables 7–8 beside measured scores and differences, supports beside both sets of numbers, qualifications for Fig. 10 | Published-value joins and comparison tables |
+| 10. Discuss and conclude | Explain differences, missing author settings, sampling limitations, retrospective use, conclusions and references. Acknowledge sources, borrowed code and AI contributions. | No additional implementation needed |
+
+### Student approval checklist
+
+1. **Feature reconstruction:** Approve the complete dictionary above, including age breaks, all occupation groups, three-category marital status, education codes, balance/duration code order, minute conversion, endpoint ownership, raw unknowns, feature order and retention of duration and all rows. Accept that matching Fig. 7 cannot recover the complete original transformation.
+2. **Evaluation population:** Approve the unstratified shuffled seed-100 holdout, training-only preprocessing and sampling, fold-local fitting and a common natural-prevalence test for all runs. Scores against Table 8 will describe a different evaluation protocol.
+3. **Models and searches:** Approve installed-version defaults, forest sqrt, forest seeds, all integer candidates, random uniform draws, shared unshuffled stratified CV, accuracy selection, refit and the full CPU budget. Approve XGBoost seed 100 alone, CPU histogram trees and 100 rounds. A future reduction of any published setting requires separate approval.
+4. **Sampling and measurement:** Approve the five sampler settings, parity target, float-valued synthetic coordinates without scaling or rounding, no extra CV for fixed models, native label prediction and probability-based ROC AUC. Keep published discrepancies visible and compare class-1 F1 using the table values.
+5. **Notebook and packaging:** Approve the single-notebook design, shared src/ functions and inclusion of those functions in the executable submission. Assignment 4 alignment can be reviewed when the plan is supplied.
+
+Status: Phase 2 design only. Student review precedes implementation.
