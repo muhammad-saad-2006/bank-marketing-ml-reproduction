@@ -181,12 +181,12 @@ Table 6 and Fig. 7 on p. 1722 are the primary evidence, together with the confli
 
 ### Proposed feature dictionary
 
-Use integer-valued bins with inclusive endpoints in the table below. “Figure” evidence assumes the screenshot preserves the first five raw records. Match those records as a transcription check, including y separately. Agreement on five examples cannot validate unpictured bins. Inputs are validated against the raw schema in section 3. Preserve unknown labels, all rows and raw row order. An unexpected token, missing field or uncovered value raises a descriptive validation error. Do not infer a new category or cut point from the test set.
+Use integer-valued bins with inclusive endpoints in the table below. “Figure” evidence assumes the screenshot preserves the first five raw records. Compare those records as a transcription check, including y separately. Agreement on five examples cannot validate unpictured bins. Inputs are validated against the raw schema in section 3. Preserve unknown labels, all rows and raw row order. An unexpected token, missing field or uncovered value raises a descriptive validation error. Do not infer a new category or cut point from the test set.
 
 | Feature | Published evidence and open question | Proposed mapping |
 |---|---|---|
 | age | Five named groups, no age limits. Figure gives 33→1, 44→2, 58→3. | For the observed adult ages use 18–29→0, 30–39→1, 40–49→2, 50–59→3, 60+→4. Decade breaks are a simple reconstruction. |
-| job | Six named groups. Figure supports codes for technician, entrepreneur, unknown and management. Membership of the other eight raw occupations is unresolved. | 0 blue-collar group = blue-collar, technician, housemaid, services. 1 business-owner = entrepreneur, self-employed. 2 dependent = student, unemployed. 3 retired = retired. 4 unknown = unknown. 5 white-collar = management, admin. (the raw token includes the period). These occupational groupings are project conventions. |
+| job | Six named groups. Figure supports codes for technician, blue-collar, entrepreneur, unknown and management. Membership of the other seven raw occupations is unresolved. | 0 blue-collar group = blue-collar, technician, housemaid, services. 1 business-owner = entrepreneur, self-employed. 2 dependent = student, unemployed. 3 retired = retired. 4 unknown = unknown. 5 white-collar = management, admin. (the raw token includes the period). These occupational groupings are project conventions. |
 | marital | Three codes in the narrative, two in Table 6, codes 1 and 2 visible in the figure. | divorced→0, married→1, single→2. Retains all three raw values and matches the pictured married and single cases. |
 | education | Four labels and printed range 0–4. Only three labels anchored by the figure. | primary→0, secondary→1, tertiary→2, unknown→3. No fifth label observed. |
 | default, housing, loan, y | No/yes and 0/1 stated individually for each. | no→0, yes→1 for each. Keep y out of X at every step. |
@@ -195,7 +195,7 @@ Use integer-valued bins with inclusive endpoints in the table below. “Figure�
 | balance | Table gives five euro intervals. Figure supports 1–1000→1 and 1001–10000→3. Other codes and ownership of 25000 are unresolved. | ≤0→0, 1–1000→1, 1001–10000→3, 10001–25000→2, ≥25001→4. |
 | day | Five intervals, figure supports day 5→0. | 1–7→0, 8–14→1, 15–21→2, 22–28→3, 29–31→4. |
 | month | Four three-month groups, figure supports May→3. | Aug/Sep/Oct→0, Nov/Dec/Jan→1, Feb/Mar/Apr→2, May/Jun/Jul→3. Match lowercase raw abbreviations. |
-| duration | Six minute bands, no conversion or zero rule. Figure supports 76/92 s→0, 151/198 s→2, 261 s→3. | Treat positive seconds as minutes rounded up, put 0 in the first band, assign exactly 10 minutes to the 9–10 band. Equivalent second intervals: 0–120→0, 121–240→2, 241–360→3, 361–480→4, 481–600→5, ≥601→1. The last three codes are a proposed completion consistent with sorting the minute-band text lexically. |
+| duration | Six minute bands, no conversion or zero rule. Figure supports 76/92 s→0, 151/198 s→2, 261 s→3. | Treat positive seconds as minutes rounded up, put 0 in the first band, assign exactly 10 minutes to the 9–10 band. Equivalent second intervals: 0–120→0, 121–240→1, 241–360→2, 361–480→3, 481–600→4, ≥601→5. This ordered reconstruction differs from three Figure 7 codes. See the final decision below. |
 | campaign | Six intervals, ambiguous “25+”. Figure supports one contact→0. | 1–5→0, 6–10→1, 11–15→2, 16–20→3, 21–25→4, ≥26→5. |
 | pdays | Table gives four day ranges and “no contact”; raw sentinel −1 and figure support code 4. No rule for zero, which is absent. | 1–100→0, 101–200→1, 201–300→2, ≥301→3, −1→4. Reject 0 or any other negative. |
 | previous | Six intervals, 200 printed twice. Figure supports 0→0. | 0→0, 1–50→1, 51–100→2, 101–150→3, 151–200→4, 201–275→5. Values outside the published range require review. |
@@ -270,4 +270,80 @@ Target: `notebooks/bank_marketing_reproduction.ipynb`. The notebook is the submi
 4. **Sampling and measurement:** Approve the five sampler settings, parity target, float-valued synthetic coordinates without scaling or rounding, no extra CV for fixed models, native label prediction and probability-based ROC AUC. Keep published discrepancies visible and compare class-1 F1 using the table values.
 5. **Notebook and packaging:** Approve the single-notebook design, shared src/ functions and inclusion of those functions in the executable submission. Assignment 4 alignment can be reviewed when the plan is supplied.
 
-Status: Phase 2 design only. Student review precedes implementation.
+## Phase 2 — Final Decisions for Student Approval
+
+### 1. Duration: evidence and decision
+
+Table 6 (p. 1722) prints **“1–2, 3–4, 5–6, 7–8, 9–10, 10+ (in minutes)”** and the single code range **“0–5”**. It does not pair individual bands with codes. Figure 7 shows encoded rows without raw seconds or persistent identifiers. The comparison below aligns its displayed indices with the first five data rows of the supplied CSV, excluding the header. Age, occupation and binary fields provide additional row checks. This is evidence for the alignment, not proof of row identity.
+
+| Fig. 7 index | Raw age / occupation | Raw duration (seconds) | Fig. 7 durationcat | Recommended code |
+|---:|---|---:|---:|---:|
+| 0 | 58 / management | 261 | 3 | 2 |
+| 1 | 44 / technician | 151 | 2 | 1 |
+| 2 | 33 / entrepreneur | 76 | 0 | 0 |
+| 3 | 47 / blue-collar | 92 | 0 | 0 |
+| 4 | 33 / unknown | 198 | 2 | 1 |
+
+**Reconstructed assumption.** Encode elapsed time in ascending two-minute bands. For integer seconds use **0–120→0, 121–240→1, 241–360→2, 361–480→3, 481–600→4, 601+→5**. Positive seconds are equivalent to rounding up to a whole minute before applying the printed bands. Include zero in the first band and exactly ten minutes in the fifth. This covers 0–4,918 seconds, including the three zero-length calls.
+
+**Supported by Figure 7 examples only:** the five pictured codes above. **Unresolved:** the authors' rounding, treatment of zero, endpoint ownership and full code permutation. None of the examples lands on a proposed cut point or exceeds six minutes. The proposed codes agree on two rows and differ on three. This deliberate deviation keeps duration ordered for tree splits and neighbor distances without guessing the placement of unseen codes. Do not claim an exact encoding or tune the permutation to match test scores.
+
+### 2. Confidence in the remaining feature mappings
+
+Read this table with the **Proposed feature dictionary** in section 10, which specifies every category, integer endpoint and code. Each classification below applies to the **whole** proposed mapping. Partial evidence does not establish an entire dictionary. The coverage check compared observed raw labels and numeric ranges against those rules across all 45,211 records.
+
+| Feature | Classification | Evidence and implementation decision | Uncovered raw values |
+|---|---|---|---|
+| age | Reconstructed assumption | Five groups in Table 6. Figure rows support 33→1, 44/47→2, 58→3. Adopt decade cuts at 30, 40, 50, 60. | None |
+| job | Reconstructed assumption | Five raw occupations are anchored: technician/blue-collar→0, entrepreneur→1, unknown→4, management→5. Adopt the remaining seven assignments in the dictionary. Group names are published, their complete membership is unresolved. | None |
+| marital | Reconstructed assumption | Prefer the figure's married→1 and single→2, assign divorced→0. Table 6 lists two categories and p. 1719 describes a conflicting three-code order. | None |
+| education | Reconstructed assumption | Figure supports secondary→1, tertiary→2, unknown→3. Assign primary→0. Four raw categories despite Table 6's 0–4 range. | None |
+| default, housing, loan | Confirmed by paper | Table 6 gives no→0 and yes→1 separately for each predictor. Apply as printed. The same confirmed rule encodes the separate target y. | None in any field |
+| contact | Reconstructed assumption | Use the listed order cellular→0, telephone→1, unknown→2. Only unknown is pictured. | None |
+| balance | Reconstructed assumption | Figure shows 1/2/29 euros→1 and 1506/2143→3. Keep those codes for their respective Table 6 intervals. Adopt the dictionary's remaining codes and assign 25,000 to the lower interval. | None |
+| day | Reconstructed assumption | Published intervals, only day 5→0 pictured. Assign successive codes 0–4 in calendar order. | None |
+| month | Reconstructed assumption | Published month groups, only May→3 pictured. Assign 0–3 in printed group order, including Nov–Jan. | None |
+| campaign | Reconstructed assumption | Published groups, one contact→0 pictured. Adopt increasing codes 0–5. Assign all 22 cases at exactly 25 to code 4. | None |
+| pdays | Reconstructed assumption | Figure supports −1→4. Use the four published positive-day groups with ascending codes 0–3. Zero falls outside these rules and is absent in the CSV. | None |
+| previous | Reconstructed assumption | Figure supports zero→0. Use printed bin order and give 200 to the 151–200 bin. The printed intervals overlap at 200. | None |
+| poutcome | Reconstructed assumption | Figure anchors unknown→3. Assign failure→0, other→1, success→2. | None |
+
+All feature evidence above refers to Table 6/Fig. 7, p. 1722 unless otherwise indicated. No verified author transformation code was found (section 10). For viva purposes, distinguish coverage of the raw data from accuracy of the historical reconstruction.
+
+### 3. Model settings by source
+
+**A** means explicitly reported for the experiment. **B** means recoverable for a particular winner or from displayed results. **C** means a project choice, including a modern default. Table 4 (pp. 1718–1719) is the parameter source. Tables 7–8 are performance summaries. Rounded scores cannot identify unstated parameters.
+
+| Experiment | A. Reported | B. Recoverable | C. Recommendation and consequence |
+|---|---|---|---|
+| Decision tree | Gini, depth 3, seed 25 | No further parameters | Best splitter, split 2, leaf 1, unweighted classes and installed defaults. Ties or defaults may affect predictions. |
+| RF | RF, seed 100 | No tree count or winning settings for this baseline | 100 trees, Gini, unlimited depth, bootstrap, sqrt features, split 2, leaf 1, one worker. Forest size/structure can change scores. Do not transfer the grid winner to this baseline. |
+| Grid RF | Tree counts {9,12,15,18,21,24,27}, depth 5–15, minimum leaf 1–4, five folds, accuracy, four jobs | Winner: 24 trees, depth 14, leaf 4, seed 1, split 2, Gini, max features auto. This identifies the winner only. | Use every integer depth and leaf size, fixed seed 1, split 2, Gini and modern sqrt for the search. Bootstrap and one inner worker. A different grid or fold construction can select a different winner. |
+| Random RF | Tree range 10–1000, depth 10–110, split {2,5,10}, 50 iterations, five folds, verbosity 2, seed 100 | No winning configuration, candidate spacing or draw distribution supplied | Draw uniformly without replacement over the full Cartesian product of integer ranges. Seed both search and forest at 100, score accuracy, use four outer workers and the forest defaults in section 10. The 50 sampled combinations can differ from the authors'. |
+| AdaBoost | Classifier and seed 100 | No base learner, learning rate or ensemble size supplied | Installed depth-one tree default, 50 estimators, learning rate 1.0. Historical boosting behavior remains uncertain. |
+| XGBoost | “seed size” 25, one thread and random state 100 | Effective seed and boosting rounds cannot be recovered | Use random_state=100 alone, n_jobs=1, 100 rounds, CPU hist, binary:logistic and locked defaults. Different seeds, boosting settings or versions can change predictions. |
+| ROS + XGBoost | Random oversampler, seed 0, shared XGBoost | No further sampler parameters | Parity target, ordinary duplication, no shrinkage. Determines minority multiplicity. |
+| RUS + XGBoost | Random undersampler, seed 0, shared XGBoost | No further sampler parameters | Parity target, without replacement. Determines retained majority cases. |
+| SMOTE + XGBoost | SMOTE, seed 0, shared XGBoost | Neighbor count and ratio unavailable | Parity target, k=5. Neighborhoods depend on the reconstructed codes. |
+| ADASYN + XGBoost | ADASYN, seed 0, shared XGBoost | Neighbor count and ratio unavailable | Parity target, 5 neighbors. Record achieved counts because allocation involves rounding. |
+| Borderline-SMOTE2 + XGBoost | Variant 2, seed 0, shared XGBoost | Fig. 10 reveals almost balanced **test** supports only | Select borderline-2 explicitly, parity target, k=5 and m=10. Danger neighborhoods and generated cases may differ. |
+
+All five sampler ratios use the proposed binary “auto” strategy. Both searches use the section 10 fold, tie, refit and dispatch settings. Those details are C except where listed under A. All other unspecified options use the recorded installed-version defaults (C). Run all six baselines and all five sampled XGBoost variants even if our baseline ranking differs.
+
+### 4. One holdout for eleven models
+
+Split the original row IDs **once** at 70:30, seed 100 (p. 1718). Our shuffled, unstratified interpretation reproduces the Fig. 8 supports. Save the ordered indices and verify that all eleven prediction vectors use the identical test IDs and labels. Reserve 31,647 training cases and 13,564 test cases. After the integrity checks, the test set participates only in final inference and scoring.
+
+Every CV training fold fits its own preprocessing pipeline. Only its training observations can supply sampler neighbors, duplicates or retained rows. Validation rows pass through the already fitted transformation and are scored at their original prevalence. The two planned searches have no sampler. Each of the five fixed sampled fits resamples only the full training partition. No validation or test row influences any fit, tuning, threshold or model choice. Final inference transforms the same test features with each frozen pipeline and bypasses its sampler.
+
+Figure 8 has 1,579 yes and 11,985 no. Figure 10 has 11,984 yes and 11,985 no. At the same sensitivity and false-positive rate, increasing the positive prevalence raises precision and can raise F1. Accuracy also weights the two classes differently. Recall and ROC AUC are less directly sensitive to prevalence, but a different mix of examples **within** each class can change them too. Report both populations alongside the metrics. An observed score difference cannot isolate the effect of the sampler. The paper does not establish precisely how Fig. 10's population was built.
+
+### 5. Execution order and approval boundary
+
+On the i5-8365U with 16 GB RAM, run on CPU. First verify schema, boundaries, training-only class supports, nested parameter names and sampler compatibility. After approval, run the fixed decision tree, plain RF, AdaBoost and unsampled XGBoost. These full training runs check the common pipeline at relatively low cost. Follow with ROS, RUS, SMOTE, ADASYN and Borderline-SMOTE2, checking training counts and neighbor-related errors before starting either search. Defer holdout scoring until all settings and fits are final.
+
+Run grid search next, random search last, never concurrently. Grid costs 7 × 11 × 4 × 5 = **1,540 fold fits + 1 refit**. Random search costs 50 × 5 = **250 fold fits + 1 refit**. With nine fixed fits, the full protocol has **1,801 classifier fits**, including the eleven final fitted models. Deep forests near 1,000 trees can dominate CPU and RAM despite the smaller number of random candidates. Four Windows workers can hold separate data and forest copies. Neighbor searches also allocate working memory.
+
+Track elapsed time per experiment, completed candidates/folds from progress output, per-candidate fit times once available, and peak process-tree memory. Use Windows Task Manager or Resource Monitor to watch available RAM, worker CPU and sustained paging. Use measured progress to revise time estimates. If the system repeatedly pages, loses workers or stops advancing, pause, record the last settings, resource readings and exception, and retain completed experiment outputs. Diagnose the failure on training data before any rerun. A lower worker count may relieve memory pressure at a wall-time cost. Fewer draws/folds, smaller ranges, skipping tuning or substituting another search would alter the comparison. **Request student approval before any such change, including concurrency.** No runtime benchmark or reduction is assumed.
+
+**Decision requested.** Approve the ordered duration reconstruction with its three documented differences, the remaining feature dictionary, the C settings and full search budgets, and the common natural-prevalence holdout. Author code or the processed dataset could resolve remaining uncertainties. Assignment 4 alignment still awaits that plan. Phase 3 begins only after student approval.
