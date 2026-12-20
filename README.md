@@ -707,8 +707,7 @@ The implementation, saved notebook outputs and experimental result tables provid
 
 This project was completed individually by **Muhammad Saad (FA24-BCS-076)**.
 
----
-## License
+## 19. License
 
 The original source code developed for this project, including `src/preprocessing.py` and the project's original notebook code, is licensed under the MIT License. See the `LICENSE` file for details.
 
