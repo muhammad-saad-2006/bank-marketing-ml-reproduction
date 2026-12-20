@@ -706,3 +706,16 @@ OpenAI ChatGPT and Codex assisted with research analysis, implementation, code r
 The implementation, saved notebook outputs and experimental result tables provide the evidence for the reported findings.
 
 This project was completed individually by **Muhammad Saad (FA24-BCS-076)**.
+
+---
+## License
+
+The original source code developed for this project, including `src/preprocessing.py` and the project's original notebook code, is licensed under the MIT License. See the `LICENSE` file for details.
+
+### Third-Party Materials
+
+- **Bank Marketing Dataset:** Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). Original dataset by S. Moro, P. Rita and P. Cortez. https://doi.org/10.24432/C5K306
+- **Research Paper:** The original article states a Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Please retain its authorship, citation and attribution.
+- **External Libraries:** Python packages and other third-party components retain their respective licences.
+
+The MIT License does not replace or override the licences of third-party materials included in this repository.
